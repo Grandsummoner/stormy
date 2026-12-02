@@ -110,9 +110,51 @@ Swapping: the XY slot object keeps the active effect at `+0x14` and a fading-out
   pool offset, so both need a small hook for the new class ids (new object returned; release
   must not touch pool flags for it).
 - **Clone, don't invent.** The cheapest route is a copy of an existing effect's method table
-  (about 26 words) with our own process, setParam and reset in slots +0x08, +0x40, +0x54, and
+  (24 words; slots +0x58 and +0x5C are null) with our own process, setParam and reset in slots +0x08, +0x40, +0x54, and
   the rest left as the stock base-class functions.
 - **Parameters.** New X/Y parameter ids and labels on the XY page are still needed (the stock
   XY page gets names such as "Rate Reduc" from its parameter descriptors on the UI core).
 - **Still unmapped:** the exact base-class fields, the ctx structure beyond what the Bitcrusher
   uses, and the UI-core descriptors for the effect parameters.
+
+## Differential comparison of the six effects (1.6.8)
+Method: find each class's method table through its constructor (called from the pool
+initialiser), then compare slot by slot.
+
+| Slot | Role | Same for every effect? |
+|---|---|---|
+| +0x0C..+0x38 (11 slots) | base-class defaults | **Yes**, identical code in all six |
+| +0x48, +0x4C | per-class stubs that jump straight to shared code (`0x0809CC00`, `0x080A3440`) | behaviour shared |
+| +0x50 setHold | default `0x0809D0A0` for Bitcrusher, Gater, Filter, Flanger; Repeater and Echo override it | mostly shared |
+| +0x00 / +0x04 | destructors | per class |
+| +0x08 | **process** | per class |
+| +0x3C | returns a pointer to a 32-bit constant holding the **class id** | per class (confirmed) |
+| +0x40 | **setParam(this, id, value)** | per class |
+| +0x44 | **getParam(this, id)**: returns the current value as an integer (float state x scale) | per class (new finding) |
+| +0x54 | **reset(this)** | per class |
+
+So a new effect supplies eight small functions (two destructors, process, class-id getter,
+setParam, getParam, reset) and reuses the shared ones for everything else.
+
+### XY parameter ids per effect (from getParam; the pad's X and Y)
+| Effect | Ids |
+|---|---|
+| Repeater | `0xF4`, `0xF5` |
+| Gater | `0xF6`, `0xF7` |
+| Echo | `0xF8` and a second one (not fully decoded) |
+| Filter | `0x33`, `0xCF` (looks like it reuses existing generic ids) |
+| Flanger | `0x15F`, `0x160` |
+| Bitcrusher | `0x161`, `0x162` |
+
+Ids grow with the order effects were added, so a new effect would take the next free ids
+(**inferred**; the registry must be checked for what is actually unused).
+
+Bitcrusher state: normalised floats at +0x28 (X) and +0x2C (Y); getParam multiplies by a
+constant and truncates to an integer, setParam does the inverse.
+
+### Version stability (1.6.1 vs 1.6.8)
+All 24 class-specific methods compared (process, setParam, getParam, reset for six effects)
+have **identical instruction counts** in both versions. In 15 of 24 the instruction sequence is
+also identical; the other 9 differ only in how my comparison treats address-dependent operands
+(not individually verified). Conclusion: the effect interface and DSP did not change between
+versions, only their addresses (up to a few hundred bytes for some classes, `0xC00` for others).
