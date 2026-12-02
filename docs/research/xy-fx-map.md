@@ -69,3 +69,50 @@ pip install capstone
 python3 tools/research/bento_disasm.py /path/to/original/bento1.bin 0x0809e420 0x0809e4a0
 ```
 Use your own original files. Never commit firmware or disassembly dumps of it.
+
+## Effect object interface (1.6.8, read from the Bitcrusher; confirmed unless marked)
+The factory's pool is one static object at RAM **`0x2401B248`** (created on first use by the
+initialiser at `0x0809E220`; getter `0x0809E1C0`). Six effect classes are embedded in it, two
+instances each (one per slot), with in-use flags at pool+`0x5D0..0x5DB`. Pool size is about `0x5E0`.
+
+| Class id(s) | Effect | Constructor | Instances at pool+ | Size |
+|---|---|---|---|---|
+| 0x24 | Bitcrusher | `0x08064A20` | `0x4A8`, `0x4EC` | `0x44` |
+| 0x25 | Repeater | `0x08056000` | `0x000`, `0x0D0` | `0xD0` |
+| 0x26 | Gater | `0x0809F480` | `0x530`, `0x580` | `0x50` |
+| 0x27 | Filter | `0x080A0280` | `0x3D8`, `0x440` | `0x68` |
+| 0x28, 0x29 | Echo / Echo 2 (same object type) | `0x0809DCA0` | `0x1A0`, `0x270` | `0xD0` |
+| 0x2A | Flanger | `0x080A1F40` | `0x340`, `0x38C` | `0x4C` |
+
+Every effect derives from one base class (constructor `0x0809D160`, argument 2 = channels:
+**inferred**). The Bitcrusher's method table is at `0x080AC82C`. Slots used:
+
+| Slot | Role | Bitcrusher |
+|---|---|---|
+| +0x08 | **process(this, ctx)**: reads the master bus via ctx and `this+0x12` (bus id), works in place on the L/R float buffers for the block, returns 1 | `0x08064760` |
+| +0x28 / +0x2C / +0x30 | base setters (store a word at +0x0C, a halfword at +0x12, ...). Stock code compares the slot to the default and inlines it | `0x08054540` / `0x08054580` / `0x08054560` |
+| +0x3C | returns a pointer whose first byte is the class id (**inferred**) | shared `0x080A2880` |
+| +0x40 | **setParam(this, id, value)**: value is an integer, scaled to float. Bitcrusher uses ids `0x161` and `0x162` (the XY pad's X and Y) | `0x08064980` |
+| +0x50 | setHold(this, bool) (Hold A / Hold B) | shared `0x0809D0A0` |
+| +0x54 | reset(this): called when an instance is claimed and when it is released | `0x08064740` |
+
+State in the Bitcrusher object: sample-hold counters and a float at +0x28..+0x40, a block
+constant at +0x20. The base class keeps a hold flag at +0x15 (copied from the old effect to
+the new one when the choice changes).
+
+Swapping: the XY slot object keeps the active effect at `+0x14` and a fading-out one at
+`+0x18` with a counter (`0x100`) at `+0x1C`; the old effect is released through
+`0x0809DF80(pool, old)` after the swap.
+
+## Consequences for a new effect (design, not implemented)
+- **No room in the pool.** Its size is fixed, so a new effect's instances must live in memory
+  we own, not in the pool. The factory and the release routine both identify instances by
+  pool offset, so both need a small hook for the new class ids (new object returned; release
+  must not touch pool flags for it).
+- **Clone, don't invent.** The cheapest route is a copy of an existing effect's method table
+  (about 26 words) with our own process, setParam and reset in slots +0x08, +0x40, +0x54, and
+  the rest left as the stock base-class functions.
+- **Parameters.** New X/Y parameter ids and labels on the XY page are still needed (the stock
+  XY page gets names such as "Rate Reduc" from its parameter descriptors on the UI core).
+- **Still unmapped:** the exact base-class fields, the ctx structure beyond what the Bitcrusher
+  uses, and the UI-core descriptors for the effect parameters.
