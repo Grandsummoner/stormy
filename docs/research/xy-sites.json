@@ -1,0 +1,533 @@
+{
+ "schema": 1,
+ "versions": [
+  "1.6.1",
+  "1.6.8"
+ ],
+ "sites": {
+  "m7_settype": {
+   "desc": "set-type function for ids 0xFC/0xFD (first instruction)",
+   "core": "M7",
+   "kind": "function",
+   "confidence": "confirmed",
+   "size": 2,
+   "versions": {
+    "1.6.1": {
+     "addr": 134862880,
+     "size": 2,
+     "sha256": "d9b43b84a9c09cf7cc720e02d0c046803bcadb18de26c3fef0a9796a8e00be17"
+    },
+    "1.6.8": {
+     "addr": 134865952,
+     "size": 2,
+     "sha256": "d9b43b84a9c09cf7cc720e02d0c046803bcadb18de26c3fef0a9796a8e00be17"
+    }
+   }
+  },
+  "m7_classtab_A": {
+   "desc": "LiveA value -> effect class id (3 bytes)",
+   "core": "M7",
+   "kind": "data",
+   "confidence": "confirmed",
+   "size": 3,
+   "versions": {
+    "1.6.1": {
+     "addr": 134899148,
+     "size": 3,
+     "sha256": "575a9d73ddc21a03f777e0c6da25cea4320f3a6433714b87f4482ee6f8ccd0a5"
+    },
+    "1.6.8": {
+     "addr": 134901132,
+     "size": 3,
+     "sha256": "575a9d73ddc21a03f777e0c6da25cea4320f3a6433714b87f4482ee6f8ccd0a5"
+    }
+   }
+  },
+  "m7_classtab_B": {
+   "desc": "LiveB value -> effect class id (6 bytes)",
+   "core": "M7",
+   "kind": "data",
+   "confidence": "confirmed",
+   "size": 6,
+   "versions": {
+    "1.6.1": {
+     "addr": 134899152,
+     "size": 6,
+     "sha256": "6be63cb8d8c94c961f0a6ba408e9425b58378dd1f6ec17cc644841d6b03329f9"
+    },
+    "1.6.8": {
+     "addr": 134901136,
+     "size": 6,
+     "sha256": "6be63cb8d8c94c961f0a6ba408e9425b58378dd1f6ec17cc644841d6b03329f9"
+    }
+   }
+  },
+  "m7_cmp_A": {
+   "desc": "set-type: LiveA value range check (cmp r2,#2; values above are ignored)",
+   "core": "M7",
+   "kind": "instruction",
+   "confidence": "confirmed",
+   "size": 2,
+   "versions": {
+    "1.6.1": {
+     "addr": 134862944,
+     "size": 2,
+     "sha256": "2434fdab84f43e54e4b865934d087d41b9b807519d2c3f311d71fe007360f8ae"
+    },
+    "1.6.8": {
+     "addr": 134866016,
+     "size": 2,
+     "sha256": "2434fdab84f43e54e4b865934d087d41b9b807519d2c3f311d71fe007360f8ae"
+    }
+   }
+  },
+  "m7_cmp_B": {
+   "desc": "set-type: LiveB value range check (cmp r2,#5; values above are ignored)",
+   "core": "M7",
+   "kind": "instruction",
+   "confidence": "confirmed",
+   "size": 2,
+   "versions": {
+    "1.6.1": {
+     "addr": 134863040,
+     "size": 2,
+     "sha256": "dd80bd50115a01e6f4966dfc086fcf1010a2508229ca6fc243de2bafff6679ef"
+    },
+    "1.6.8": {
+     "addr": 134866112,
+     "size": 2,
+     "sha256": "dd80bd50115a01e6f4966dfc086fcf1010a2508229ca6fc243de2bafff6679ef"
+    }
+   }
+  },
+  "m7_classtab_pool_A": {
+   "desc": "set-type: literal-pool word pointing at the LiveA class-id table",
+   "core": "M7",
+   "kind": "pool word",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 134863056,
+     "size": 4,
+     "sha256": "8921398a9adcd5477792a2a567af04229e7e61eb64cbcad0cbdd47cfe0ab3a74"
+    },
+    "1.6.8": {
+     "addr": 134866128,
+     "size": 4,
+     "sha256": "7926434aeee9c9d7c5316cdc24fe8b62e4133df1dadd5c8a8f5b1a2338bb1d2d"
+    }
+   }
+  },
+  "m7_classtab_pool_B": {
+   "desc": "set-type: literal-pool word pointing at the LiveB class-id table",
+   "core": "M7",
+   "kind": "pool word",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 134863060,
+     "size": 4,
+     "sha256": "202b912f4f73655806ca7a54c284ba38c1a061b7f862c42db201a96b6ec41a57"
+    },
+    "1.6.8": {
+     "addr": 134866132,
+     "size": 4,
+     "sha256": "449b4665affb078d5adf56595bb34edff0616d86233e5a7a886dd329d73ca083"
+    }
+   }
+  },
+  "m7_factory": {
+   "desc": "effect factory: class id 0x24..0x2A -> preallocated instance",
+   "core": "M7",
+   "kind": "function",
+   "confidence": "confirmed",
+   "size": 2,
+   "versions": {
+    "1.6.1": {
+     "addr": 134861376,
+     "size": 2,
+     "sha256": "61fe8b8c67aa6043a72eb7fabe9bf2842488f4067c390f4cb8620f2efb1bf3f6"
+    },
+    "1.6.8": {
+     "addr": 134864448,
+     "size": 2,
+     "sha256": "61fe8b8c67aa6043a72eb7fabe9bf2842488f4067c390f4cb8620f2efb1bf3f6"
+    }
+   }
+  },
+  "m7_release": {
+   "desc": "effect release routine (clears the pool in-use flag) (fixed offset from the factory)",
+   "core": "M7",
+   "kind": "function",
+   "confidence": "confirmed",
+   "size": 2,
+   "versions": {
+    "1.6.1": {
+     "addr": 134861696,
+     "size": 2,
+     "sha256": "aed9f5e8dedf580817cc0d9a2c1bba0cfffe9fc607e6caedc8011cfc80fe0dd4"
+    },
+    "1.6.8": {
+     "addr": 134864768,
+     "size": 2,
+     "sha256": "aed9f5e8dedf580817cc0d9a2c1bba0cfffe9fc607e6caedc8011cfc80fe0dd4"
+    }
+   }
+  },
+  "m7_pool_get": {
+   "desc": "getter for the pool singleton (creates it on first use) (fixed offset from the factory)",
+   "core": "M7",
+   "kind": "function",
+   "confidence": "confirmed",
+   "size": 2,
+   "versions": {
+    "1.6.1": {
+     "addr": 134862272,
+     "size": 2,
+     "sha256": "cde15fd9dc9406ced084de20a2d8ec1285587a79005b679e91f665cbfd0c4a22"
+    },
+    "1.6.8": {
+     "addr": 134865344,
+     "size": 2,
+     "sha256": "cde15fd9dc9406ced084de20a2d8ec1285587a79005b679e91f665cbfd0c4a22"
+    }
+   }
+  },
+  "m7_countstore_A": {
+   "desc": "M7 LiveA record: store of the item count (the source register is shared with the fx3type record)",
+   "core": "M7",
+   "kind": "instruction",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 134657006,
+     "size": 4,
+     "sha256": "d905a944fb3356b20572695578e4459bec7160f7384980cbd8615b31b4c2f1fc"
+    },
+    "1.6.8": {
+     "addr": 134659062,
+     "size": 4,
+     "sha256": "d905a944fb3356b20572695578e4459bec7160f7384980cbd8615b31b4c2f1fc"
+    }
+   }
+  },
+  "m7_countstore_B": {
+   "desc": "M7 LiveB record: store of the item count (the source register holds a constant shared by dozens of records)",
+   "core": "M7",
+   "kind": "instruction",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 134657056,
+     "size": 4,
+     "sha256": "6c4d4043988001020b59124b6e4dbe29afd5292d7d55c1385d68f4c2ec85ff5c"
+    },
+    "1.6.8": {
+     "addr": 134659112,
+     "size": 4,
+     "sha256": "6c4d4043988001020b59124b6e4dbe29afd5292d7d55c1385d68f4c2ec85ff5c"
+    }
+   }
+  },
+  "m7_listpool_A": {
+   "desc": "M7 LiveA record: literal-pool word holding the name-list pointer",
+   "core": "M7",
+   "kind": "pool word",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 134657448,
+     "size": 4,
+     "sha256": "a062b0699c8cfd9fca133b20c190bac8db499debddf9c527f79b247b56d3f3e2"
+    },
+    "1.6.8": {
+     "addr": 134659448,
+     "size": 4,
+     "sha256": "dfb8c0541a8cf63eee6703e424eb78cf4ae055536e5e66bbd65beefa26c2a5a9"
+    }
+   }
+  },
+  "m7_listpool_B": {
+   "desc": "M7 LiveB record: literal-pool word holding the name-list pointer",
+   "core": "M7",
+   "kind": "pool word",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 134657460,
+     "size": 4,
+     "sha256": "19bf85b79b74af70b28161e58080a098a146e42494f1df5128ff8ceba27597de"
+    },
+    "1.6.8": {
+     "addr": 134659460,
+     "size": 4,
+     "sha256": "798216b3d0ab8377a89fd0753a16cb61dd5ce49002169228e9e6b19214f3c43c"
+    }
+   }
+  },
+  "ui_countimm_A": {
+   "desc": "UI LiveA registration: item count immediate (movs r3,#3)",
+   "core": "M4",
+   "kind": "instruction",
+   "confidence": "confirmed",
+   "size": 2,
+   "versions": {
+    "1.6.1": {
+     "addr": 135681374,
+     "size": 2,
+     "sha256": "033dcd7644624cbeba6881ef47761c3d1729f8aab8aa997a59f97836d00a7d23"
+    },
+    "1.6.8": {
+     "addr": 135689214,
+     "size": 2,
+     "sha256": "033dcd7644624cbeba6881ef47761c3d1729f8aab8aa997a59f97836d00a7d23"
+    }
+   }
+  },
+  "ui_countstore_B": {
+   "desc": "UI LiveB registration: `str r7,[sp]` + list-pointer load (4 bytes, the size of a b.w)",
+   "core": "M4",
+   "kind": "instruction",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 135681394,
+     "size": 4,
+     "sha256": "7c6cb67fed79615a75ddb952964651facc695d1e03a927b613f0c2aad4395486"
+    },
+    "1.6.8": {
+     "addr": 135689234,
+     "size": 4,
+     "sha256": "ca7a03336a81231069383adcc58524c4d30af226a3dc466265609af9d82b1ada"
+    }
+   }
+  },
+  "ui_listpool_A": {
+   "desc": "UI LiveA registration: literal-pool word holding the name-list pointer",
+   "core": "M4",
+   "kind": "pool word",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 135682008,
+     "size": 4,
+     "sha256": "a4b874d7620e8fed46c1b223c9651d73b162a63a7ec0892b7d24e7b449f85ab3"
+    },
+    "1.6.8": {
+     "addr": 135689840,
+     "size": 4,
+     "sha256": "df9485a8e0cc80f1cf10d2fbeba0a19f4dc1c68f409f91359cf8b278057cb3ff"
+    }
+   }
+  },
+  "ui_listpool_B": {
+   "desc": "UI LiveB registration: literal-pool word holding the name-list pointer",
+   "core": "M4",
+   "kind": "pool word",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 135682020,
+     "size": 4,
+     "sha256": "b59c9097ee29abf2852964d6d812d34c9aedee361cda12d37a6c01c7f50dd050"
+    },
+    "1.6.8": {
+     "addr": 135689852,
+     "size": 4,
+     "sha256": "296b19956b666a232fe295375de61f1c4ad55ee23e9bddd7a3f1dd6d7ba90a03"
+    }
+   }
+  },
+  "ui_choice_helper": {
+   "desc": "UI helper that builds a choice-parameter record (id, kind 7, label, list, count, key)",
+   "core": "M4",
+   "kind": "function",
+   "confidence": "confirmed",
+   "size": 2,
+   "versions": {
+    "1.6.1": {
+     "addr": 135674060,
+     "size": 2,
+     "sha256": "3f17bd4e2dadf8c68fa29afddb05faad4e66f536c028c272db9a93f315d2dbd2"
+    },
+    "1.6.8": {
+     "addr": 135681900,
+     "size": 2,
+     "sha256": "3f17bd4e2dadf8c68fa29afddb05faad4e66f536c028c272db9a93f315d2dbd2"
+    }
+   }
+  },
+  "m7_key_A": {
+   "desc": "save key string of LiveA type (M7 copy)",
+   "core": "M7",
+   "kind": "string",
+   "confidence": "confirmed",
+   "size": 12,
+   "versions": {
+    "1.6.1": {
+     "addr": 134908628,
+     "size": 12,
+     "sha256": "370951b9475215631e562f2b9775058b5b2928b79043bd8cda1548f0031cb74e"
+    },
+    "1.6.8": {
+     "addr": 134910604,
+     "size": 12,
+     "sha256": "370951b9475215631e562f2b9775058b5b2928b79043bd8cda1548f0031cb74e"
+    }
+   }
+  },
+  "m4_key_A": {
+   "desc": "save key string of LiveA type (M4 copy)",
+   "core": "M4",
+   "kind": "string",
+   "confidence": "confirmed",
+   "size": 12,
+   "versions": {
+    "1.6.1": {
+     "addr": 135847552,
+     "size": 12,
+     "sha256": "370951b9475215631e562f2b9775058b5b2928b79043bd8cda1548f0031cb74e"
+    },
+    "1.6.8": {
+     "addr": 135857020,
+     "size": 12,
+     "sha256": "370951b9475215631e562f2b9775058b5b2928b79043bd8cda1548f0031cb74e"
+    }
+   }
+  },
+  "m7_key_B": {
+   "desc": "save key string of LiveB type (M7 copy)",
+   "core": "M7",
+   "kind": "string",
+   "confidence": "confirmed",
+   "size": 12,
+   "versions": {
+    "1.6.1": {
+     "addr": 134908652,
+     "size": 12,
+     "sha256": "dd262579076202db3cbf5c056b27a33f9df224a2c4b36ab492a3355a11563e19"
+    },
+    "1.6.8": {
+     "addr": 134910628,
+     "size": 12,
+     "sha256": "dd262579076202db3cbf5c056b27a33f9df224a2c4b36ab492a3355a11563e19"
+    }
+   }
+  },
+  "m4_key_B": {
+   "desc": "save key string of LiveB type (M4 copy)",
+   "core": "M4",
+   "kind": "string",
+   "confidence": "confirmed",
+   "size": 12,
+   "versions": {
+    "1.6.1": {
+     "addr": 135847576,
+     "size": 12,
+     "sha256": "dd262579076202db3cbf5c056b27a33f9df224a2c4b36ab492a3355a11563e19"
+    },
+    "1.6.8": {
+     "addr": 135857044,
+     "size": 12,
+     "sha256": "dd262579076202db3cbf5c056b27a33f9df224a2c4b36ab492a3355a11563e19"
+    }
+   }
+  }
+ },
+ "lists": {
+  "m7_list_A": {
+   "1.6.1": {
+    "addr": 134901372,
+    "names": [
+     "Repeater",
+     "Gater",
+     "Filter"
+    ]
+   },
+   "1.6.8": {
+    "addr": 134903356,
+    "names": [
+     "Repeater",
+     "Gater",
+     "Filter"
+    ]
+   }
+  },
+  "m7_list_B": {
+   "1.6.1": {
+    "addr": 134901384,
+    "names": [
+     "Bitcrusher",
+     "Filter",
+     "Echo",
+     "Echo HPF",
+     "Flanger",
+     "Echo 2"
+    ]
+   },
+   "1.6.8": {
+    "addr": 134903368,
+    "names": [
+     "Bitcrusher",
+     "Filter",
+     "Echo",
+     "Echo HPF",
+     "Flanger",
+     "Echo 2"
+    ]
+   }
+  },
+  "ui_list_A": {
+   "1.6.1": {
+    "addr": 135917824,
+    "names": [
+     "Repeater",
+     "Gater",
+     "Filter"
+    ]
+   },
+   "1.6.8": {
+    "addr": 135929800,
+    "names": [
+     "Repeater",
+     "Gater",
+     "Filter"
+    ]
+   }
+  },
+  "ui_list_B": {
+   "1.6.1": {
+    "addr": 135917800,
+    "names": [
+     "Bitcrusher",
+     "Filter",
+     "Echo",
+     "Echo HPF",
+     "Flanger",
+     "Echo 2"
+    ]
+   },
+   "1.6.8": {
+    "addr": 135929776,
+    "names": [
+     "Bitcrusher",
+     "Filter",
+     "Echo",
+     "Echo HPF",
+     "Flanger",
+     "Echo 2"
+    ]
+   }
+  }
+ },
+ "note": "Addresses are flash addresses in bento1.bin loaded at 0x08040000. sha256 is of the bytes at the site; the bytes themselves are never stored. Regenerate with tools/research/bento_xy_sites.py build-json."
+}

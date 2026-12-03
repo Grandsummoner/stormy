@@ -93,6 +93,35 @@ Filter (0x27) is offered in both slots.
   that clamps a stored index on project load), and the M7's own count checks (see "What adding a new effect would
   need"). A UI-only change would let the user pick an index the M7 rejects.
 
+### The M7 copy of the same two parameters, and the load path (read-only analysis, 1.6.8)
+- **M7 registration:** a function starting at `0x08068BE0` (about 4,100 instructions) fills an object with records
+  of the same layout as the UI's (id, kind, label, list pointer, count, key). The LiveA record is at object
+  `+0xF80`, LiveB at `+0xFA0`. The M7 has its **own** packed name lists: LiveA `0x080A763C` (3 entries) and
+  LiveB `0x080A7648` (6 entries), followed by an unrelated list.
+- **M7 counts cannot be edited in place.** LiveA's count comes from `movs r0,#3` at `0x0806BBB8`, which also feeds
+  the `fx3type` record (id `0x103`, stored at `0x0806BBC4`); its own store is `str.w r0,[r7,#0xF8C]` at
+  `0x0806BBF6`. LiveB's count is register `fp`, set once by `mov.w fp,#6` at `0x08068C74` and stored by 46
+  records; its own store is `str.w fp,[r7,#0xFAC]` at `0x0806BC28`. Each store is one 4-byte instruction, the
+  size of a `b.w`.
+- **M7 set-type (`0x0809E420`) ignores out-of-range values silently.** For id `0xFC` it returns without doing
+  anything when the value is above 2 (`cmp r2,#2` at `0x0809E460`); the emulator check confirms the same for
+  `0xFD` (value 6 rejected). It has one direct caller (`0x0809E380`); everything else reaches it through the
+  object's method table.
+- **UI consumers of the descriptor count (all 10 call sites of the count getter `0x08168498`):** the choice-value
+  text routine (`0x081685E8`: an index at or above the count prints a placeholder instead of reading the list);
+  the selector widget set-up (`0x08173268`: count becomes the widget range, list and field `+0x1C` are copied;
+  its range setter `0x081742D8` has no fixed cap); two slider drawing helpers (`0x0817DF18`, `0x0817E11C`); the
+  unrelated ids `0x1EA`, `0x1EE`, `0x1F0` (clamped to 8, 4, 8); and a step-count helper at `0x0814943E` whose
+  purpose was not determined. None of them is a project loader.
+- **Load path:** the save key is turned into an id by `0x08168580` (scans the 32-byte records, compares the key at
+  `+0x18`), called from `0x0812F11A` and `0x08130D46`. No clamp of a loaded index against the descriptor count
+  was found on the UI core. Limit of this check: it follows calls to the accessors, so a direct read of a record's
+  count field would not show up.
+- **Consequences (risks, not tested):** an out-of-range index is harmless where it was read (text is bounds-checked,
+  the M7 ignores it), but other readers of the stored type were not audited (anything indexing an array by the
+  type, Playground's XY views). A project saved with a new index and opened in stock firmware hands stock an
+  index it never produces; what stock does with it is unknown.
+
 ## Project save keys (1.6.8)
 The strings `fxliveatype` and `fxlivebtype` exist twice each, once per bank: M7 copies at `0x080A928C` and
 `0x080A92A4` (next to the labels "LiveA FX", "LiveB FX", "Hold A", "Hold B"), M4 copies at `0x0819037C` and
@@ -136,7 +165,9 @@ None of these is in `tools/port/hook_features.json` or `hooks_168.py` yet.
 
 ## Not yet known
 - How Echo / Echo HPF / Echo 2 differ.
-- Everything else on the UI core that reads the chosen XY types (see the end of "How the UI core registers the two XY choices").
+- Every reader of the stored XY types beyond the ten count call sites (array indexing by type, Playground's XY views).
+- What stock firmware does with a stored index it never produces (a project saved with a new effect, opened on stock).
+- The purpose of the step-count helper at `0x0814943E`.
 - How much room is left for new code/RAM after Playground's own use (stock capacity is in "Room for new code"; RAM is not assessed).
 - Whether Playground's 1.6.1 -> 1.6.8 hook finder can carry these new hook sites (they must be
   added to its hook inventory).
@@ -145,6 +176,7 @@ None of these is in `tools/port/hook_features.json` or `hooks_168.py` yet.
 ```sh
 python3 tools/research/bento_locate_xyfx.py /path/to/original/bento1.bin
 pip install capstone unicorn==2.1.4
+python3 tools/research/bento_xy_sites.py check /path/to/original/bento1.bin 1.6.8   # every site in docs/SDK_MAP.md, or 1.6.1
 python3 tools/research/bento_disasm.py /path/to/original/bento1.bin 0x0809e420 0x0809e4a0
 python3 tools/research/bento_verify_fx.py /path/to/original/bento1.bin 1.6.8   # or 1.6.1
 pip install numpy

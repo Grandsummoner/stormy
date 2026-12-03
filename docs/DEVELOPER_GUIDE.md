@@ -135,6 +135,8 @@ provenance stay with their sources. See [publishing notes](PUBLISHING.md):
 generated firmware never goes online.
 
 ## Research notes
+- [SDK map of the XY effects](SDK_MAP.md): every site on 1.6.1 and 1.6.8 (machine-readable in `research/xy-sites.json`,
+  checked with `tools/research/bento_xy_sites.py check`), recipes, verification gates and the open questions.
 - [Stock XY performance effects](research/xy-fx-map.md): effect pool, object interface, parameter ids, image
   layout (load base, which core runs which bank), save keys and what is still unknown. The scripts that
   reproduce it are in `tools/research/` and need your own original `bento1.bin`.
