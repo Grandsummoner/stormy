@@ -9,9 +9,10 @@ the pair old -> new is counted. A class whose methods show such pairs changed it
 object that did): every offset our code uses on an instance needs the same evidence
 (native_ids.h NOFF_*). The 1.6.8 wave pane (081B3A18) was found this way: +134 -> +29C, +174 -> +2DC.
 Without vtable arguments, every vtable address the firmware sources name is checked.
-Read-only. Stock paths: BENTO_STOCK_OLD / BENTO_STOCK_NEW. Evidence of where fields are, not of behaviour.
+Read-only. Stock paths: BENTO_STOCK_OLD / BENTO_STOCK_NEW (required, see stockpath.py). Evidence of where fields are, not of behaviour.
 """
 import json,os,sys,re,struct,bisect,collections,difflib,capstone
+from stockpath import stock
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from fwmatch import BASE,bl_target
 cs=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_THUMB);cs.skipdata=True
@@ -58,8 +59,8 @@ def compare(old,new,so,sn,a,b):
  return pairs,same,len(A),len(B)
 def main():
  args=[a for a in sys.argv[1:] if not a.startswith('--')]
- old=open(os.environ.get('BENTO_STOCK_OLD','/home/claude/stock/bento1.bin'),'rb').read()
- new=open(os.environ.get('BENTO_STOCK_NEW','/home/claude/fw168/bento1.bin'),'rb').read()
+ old=open(stock('BENTO_STOCK_OLD'),'rb').read()
+ new=open(stock('BENTO_STOCK_NEW'),'rb').read()
  prof=json.load(open(args[0]))
  ov={int(k,16):int(v,16) for k,v in json.load(open(os.path.dirname(os.path.abspath(__file__))+'/../../bento_mods/profiles/bento-1.6.8.overrides.json'))['addresses'].items()}
  fm={int(k,16):e for k,e in prof['flash'].items()}

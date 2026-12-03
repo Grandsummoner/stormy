@@ -2,8 +2,8 @@
 the first call/branch), old vs new image. A new register in the new image = a possible new parameter."""
 import json,sys,re,capstone
 from capstone.arm import *
-import os
-img={'161':os.environ.get('BENTO_STOCK_OLD','/home/claude/stock/bento1.bin'),'168':os.environ.get('BENTO_STOCK_NEW','/home/claude/fw168/bento1.bin')}
+from stockpath import stock
+img={'161':stock('BENTO_STOCK_OLD'),'168':stock('BENTO_STOCK_NEW')}
 D={k:open(v,'rb').read() for k,v in img.items()}
 cs=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_THUMB);cs.detail=True
 ARG={ARM_REG_R0:'r0',ARM_REG_R1:'r1',ARM_REG_R2:'r2',ARM_REG_R3:'r3'}

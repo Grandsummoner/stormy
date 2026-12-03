@@ -1,8 +1,8 @@
 """Function-entry similarity of every mapped code address (old vs new image): masked instruction
 sequences of the next N instructions compared with difflib. Low ratio = suspicious match."""
 import json,struct,sys,re,difflib,capstone
-import os
-img={'161':os.environ.get('BENTO_STOCK_OLD','/home/claude/stock/bento1.bin'),'168':os.environ.get('BENTO_STOCK_NEW','/home/claude/fw168/bento1.bin')}
+from stockpath import stock
+img={'161':stock('BENTO_STOCK_OLD'),'168':stock('BENTO_STOCK_NEW')}
 D={k:open(v,'rb').read() for k,v in img.items()}
 cs=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_THUMB);cs.skipdata=True
 def seq(v,a,n=48):

@@ -10,6 +10,7 @@ firmware (how SEND_MOTION and ANALOG_UI were green) cannot pass here. A row with
 Read-only; needs the stock images (BENTO_STOCK_OLD / BENTO_STOCK_NEW). Proves where a field is, not behaviour.
 """
 import os,sys,capstone
+from stockpath import stock
 BASE=0x08040000
 # (field, used by, 1.6.1 address, 1.6.1 instruction, 1.6.8 address, 1.6.8 instruction or None = same text)
 ROWS=[
@@ -59,7 +60,7 @@ ROWS=[
  ('MODEL+9CA4 recording owner (moved)','N.MODEL_REC_OWNER',0x081361dc,'ldr.w r0, [r0, #0xca4]',0x081376ec,'ldr.w r0, [r0, #0x5f4]'),
 ]
 def main():
- imgs=[open(os.environ.get(k,d),'rb').read() for k,d in (('BENTO_STOCK_OLD','/home/claude/stock/bento1.bin'),('BENTO_STOCK_NEW','/home/claude/fw168/bento1.bin'))]
+ imgs=[open(stock(k),'rb').read() for k in ('BENTO_STOCK_OLD','BENTO_STOCK_NEW')]
  cs=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_THUMB)
  def at(img,a):
   i=next(cs.disasm(img[a-BASE:a-BASE+4],a),None);return (i.mnemonic+' '+i.op_str).strip() if i else '?'

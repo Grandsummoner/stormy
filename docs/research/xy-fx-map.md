@@ -10,6 +10,25 @@ Two slots, **LiveA FX** (parameter id `0xFC`, key `fxliveatype`) and **LiveB FX*
 master in place after the summer and before the master compressor (the same point
 Playground's XY routing hooks around).
 
+## Image layout and cores (read first; checked on 1.6.8 on 3 Dec 2026)
+Every address in this note is a flash address in `bento1.bin` loaded at **`0x08040000`** (file offset =
+address - `0x08040000`). The image holds two application banks, one per core of the dual-core chip:
+
+| Bank | Flash range | Core | Evidence | Holds |
+|---|---|---|---|---|
+| 1 | `0x08040000..0x080DFFFF` | **M7** | vector table at `0x08040000` (initial SP `0x2404CDA0`, reset `0x080403CD`) | audio engine, the XY effect pool, HAL (LTDC init at `0x080446BA`) |
+| 2 | `0x08100000..0x081DFFFF` | **M4** (the UI core) | vector table at `0x08100000` (initial SP `0x3003AAA8`, reset `0x081003CD`); the palette tool places the UI's initialised data at RAM `0x30000000` | display pages, parameter descriptors, name lists |
+
+Vector tables and stack addresses are **confirmed** (read directly). Which core runs which bank is **inferred**
+from them and from the existing notes in `tools/playground_palette.py` and `tools/port/free_space.py`; the
+STM32H7 dual-core boot convention (M7 from bank 1, M4 from bank 2) agrees. `0x08000000..0x0803FFFF` is the
+bootloader and is not part of this image. `bento2.bin` (85,696 bytes, the second chip; see the developer
+guide) is not used by anything in this note; its vector table points at `0x9000xxxx` addresses, not at
+these banks.
+
+Reference image for this note: 1.6.8 `bento1.bin`, SHA-256
+`cb8f830ec3ab45a92d120ae9688e380573b24ad88710a3ad3d21af6ffb3c8d0d`, 1,535,540 bytes.
+
 ## Choices per slot (confirmed, identical in 1.6.1 and 1.6.8)
 | Slot | UI values | Choices | Internal class ids |
 |---|---|---|---|
@@ -37,13 +56,45 @@ Filter (0x27) is offered in both slots.
 - **Inferred:** the vtable slots used by this code (+0x28, +0x2C, +0x3C, +0x40, +0x50, +0x54)
   are the effect interface (activate, process, set X/Y, hold). Not yet identified one by one.
 
-## UI side (second core, still inside `bento1.bin`, 1.6.8)
+## UI side (M4 core, bank 2 of `bento1.bin`, 1.6.8)
 - The XY page's parameter descriptors carry the same two name lists. LiveA list pointer
   `0x081A1FC8`, LiveB list pointer `0x081A1FB0`; they sit in a literal pool around
   `0x08167668..0x08167690` (**confirmed**). The M7 side builds equivalent descriptors in code
   with the item count as an immediate (3 and 6).
+- **Confirmed:** the two name lists are referenced from exactly one place each: the pool words at
+  `0x08167670` (LiveA) and `0x0816767C` (LiveB).
 - Playground already patches this view (vtable slot and bar update), so UI hooks there have a
   precedent.
+
+## Project save keys (1.6.8)
+The strings `fxliveatype` and `fxlivebtype` exist twice each, once per bank: M7 copies at `0x080A928C` and
+`0x080A92A4` (next to the labels "LiveA FX", "LiveB FX", "Hold A", "Hold B"), M4 copies at `0x0819037C` and
+`0x08190394`. **Confirmed** that they are present; **not read:** the code that writes the type index into a project
+and the code that restores it (including whether a stored index is range-checked on load). The claim in
+"What adding a new effect would need", item 6, therefore stays **inferred**.
+
+## Room for new code (stock 1.6.8 only; Playground already uses some of it)
+Zero-filled flash after the stock content, by the same method as `tools/port/free_space.py` (no guard bytes
+subtracted, no Playground use subtracted):
+
+| Bank | Content ends | Zero room up to the bank end |
+|---|---|---|
+| 1 (M7) | `0x080CFC59` | about 66,000 bytes (to `0x080E0000`) |
+| 2 (M4) | `0x081B6E34` | about 168,000 bytes (to `0x081E0000`) |
+
+These are upper bounds for the stock image. The real budget is whatever `tools/port/free_space.py --build <built
+folder>` reports for a built Playground, because Playground's own code lives there. Effect code runs on the M7,
+so it belongs in bank 1; the XY page labels belong in bank 2.
+
+## Hook sites to add to the hook inventory (1.6.8 addresses)
+None of these is in `tools/port/hook_features.json` or `hooks_168.py` yet.
+| Site | 1.6.8 | Purpose |
+|---|---|---|
+| Effect factory | `0x0809DE40` | return a new class's object for ids beyond `0x2A` |
+| Release routine | `0x0809DF80` | must not touch pool flags for an object outside the pool |
+| Set-type function | `0x0809E420` | range checks (`<=2`, `<=5`) and class-id tables at `0x080A6D8C` / `0x080A6D90` |
+| UI name lists (M4) | pool words `0x08167670`, `0x0816767C` | longer lists and item counts |
+| UI descriptors built in code (M7) | not located | item count immediates (3 and 6) |
 
 ## What adding a new effect would need (design, nothing implemented)
 1. A new effect class with a compatible vtable, its state in RAM we are allowed to use.
@@ -58,7 +109,7 @@ Filter (0x27) is offered in both slots.
 
 ## Not yet known
 - How Echo / Echo HPF / Echo 2 differ; the UI-core side.
-- How much room is left for new code/RAM after Playground's own use (`tools/port/free_space.py`).
+- How much room is left for new code/RAM after Playground's own use (stock capacity is in "Room for new code"; RAM is not assessed).
 - Whether Playground's 1.6.1 -> 1.6.8 hook finder can carry these new hook sites (they must be
   added to its hook inventory).
 
@@ -71,7 +122,9 @@ python3 tools/research/bento_verify_fx.py /path/to/original/bento1.bin 1.6.8   #
 pip install numpy
 python3 tools/research/bento_verify_process.py /path/to/original/bento1.bin 1.6.8   # or 1.6.1
 ```
-Use your own original files. Never commit firmware or disassembly dumps of it.
+Use your own original files. Never commit firmware or disassembly dumps of it. The scripts load the image at
+`0x08040000` (see "Image layout"); `tools/port/*` scripts need `BENTO_STOCK_OLD` / `BENTO_STOCK_NEW`
+(your own originals) set in the environment.
 
 ## Effect object interface (1.6.8, read from the Bitcrusher; confirmed unless marked)
 The factory's pool is one static object at RAM **`0x2401B248`** (created on first use by the

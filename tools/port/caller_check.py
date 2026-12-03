@@ -13,17 +13,18 @@ Verdicts: WEAK (only a short identical block, under 64 bytes), CONFLICT (a vote 
 08136FB4 -> 08138548 was), OK (votes agree or the address lies in an identical block), REVIEW (no
 independent evidence: a site inside changed code, decided by hand; see docs/port-1.6.8/AUDIT.md).
 A vote proves which function the native callers reach. It does not prove behaviour.
---strict exits 1 on any CONFLICT. Stock paths: BENTO_STOCK_OLD / BENTO_STOCK_NEW (defaults as elsewhere).
+--strict exits 1 on any CONFLICT. Stock paths: BENTO_STOCK_OLD / BENTO_STOCK_NEW (required, see stockpath.py).
 """
 import json,os,sys,collections
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import fwmatch
+from stockpath import stock
 from fwmatch import BASE,bl_target
 WEAK=64   # an identical block shorter than this is weak evidence on its own
 def main():
  args=[a for a in sys.argv[1:] if not a.startswith('--')];flags={a for a in sys.argv[1:] if a.startswith('--')}
- old=open(os.environ.get('BENTO_STOCK_OLD','/home/claude/stock/bento1.bin'),'rb').read()
- new=open(os.environ.get('BENTO_STOCK_NEW','/home/claude/fw168/bento1.bin'),'rb').read()
+ old=open(stock('BENTO_STOCK_OLD'),'rb').read()
+ new=open(stock('BENTO_STOCK_NEW'),'rb').read()
  prof=json.load(open(args[0]))
  ov=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/../../bento_mods/profiles/bento-1.6.8.overrides.json'))['addresses']
  ovm={int(k,16):int(v,16) for k,v in ov.items()}

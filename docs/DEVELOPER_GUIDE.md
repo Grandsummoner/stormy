@@ -133,3 +133,12 @@ Please keep changes small, preserve the native behaviour around them, and
 include a test or a clear way to check a fix. Third-party license texts and
 provenance stay with their sources. See [publishing notes](PUBLISHING.md):
 generated firmware never goes online.
+
+## Research notes
+- [Stock XY performance effects](research/xy-fx-map.md): effect pool, object interface, parameter ids, image
+  layout (load base, which core runs which bank), save keys and what is still unknown. The scripts that
+  reproduce it are in `tools/research/` and need your own original `bento1.bin`.
+- Scripts in `tools/port/` read the original images from `BENTO_STOCK_OLD` (1.6.1) and `BENTO_STOCK_NEW`
+  (1.6.8); there are no default paths.
+- `tools/playground_palette.py --revert` needs the original image too (`--stock ORIGINAL.bin`), because the
+  stock bytes of the two pad-LED functions are checked by hash and are not stored in the source.
