@@ -57,7 +57,7 @@ Filter (0x27) is offered in both slots.
    the END keeps old projects valid (**inferred**, needs an emulator check).
 
 ## Not yet known
-- The effect vtable layout, and how XY X/Y values reach an effect.
+- How Echo / Echo HPF / Echo 2 differ; the UI-core side.
 - How much room is left for new code/RAM after Playground's own use (`tools/port/free_space.py`).
 - Whether Playground's 1.6.1 -> 1.6.8 hook finder can carry these new hook sites (they must be
   added to its hook inventory).
@@ -65,8 +65,11 @@ Filter (0x27) is offered in both slots.
 ## Reproduce
 ```sh
 python3 tools/research/bento_locate_xyfx.py /path/to/original/bento1.bin
-pip install capstone
+pip install capstone unicorn==2.1.4
 python3 tools/research/bento_disasm.py /path/to/original/bento1.bin 0x0809e420 0x0809e4a0
+python3 tools/research/bento_verify_fx.py /path/to/original/bento1.bin 1.6.8   # or 1.6.1
+pip install numpy
+python3 tools/research/bento_verify_process.py /path/to/original/bento1.bin 1.6.8   # or 1.6.1
 ```
 Use your own original files. Never commit firmware or disassembly dumps of it.
 
@@ -137,24 +140,89 @@ So a new effect supplies eight small functions (two destructors, process, class-
 setParam, getParam, reset) and reuses the shared ones for everything else.
 
 ### XY parameter ids per effect (from getParam; the pad's X and Y)
-| Effect | Ids |
-|---|---|
-| Repeater | `0xF4`, `0xF5` |
-| Gater | `0xF6`, `0xF7` |
-| Echo | `0xF8` and a second one (not fully decoded) |
-| Filter | `0x33`, `0xCF` (looks like it reuses existing generic ids) |
-| Flanger | `0x15F`, `0x160` |
-| Bitcrusher | `0x161`, `0x162` |
+**Ids are not stable across versions.** Flanger and Bitcrusher were renumbered between 1.6.1
+and 1.6.8 (found because the emulator check failed on 1.6.1; see "Verified in an emulator").
+| Effect | 1.6.1 | 1.6.8 | Kind of each |
+|---|---|---|---|
+| Repeater | `0xF4`, `0xF5` | `0xF4`, `0xF5` | continuous, **4-step selector** |
+| Gater | `0xF6`, `0xF7` | `0xF6`, `0xF7` | **4-step selector**, continuous |
+| Echo | `0xF8` + one more | `0xF8` + one more | (not fully decoded) |
+| Filter | `0x33`, `0xCF` | `0x33`, `0xCF` | (not tested; looks like shared generic ids) |
+| Flanger | `0x161`, `0x162` | `0x15F`, `0x160` | continuous, continuous |
+| Bitcrusher | `0x163`, `0x164` | `0x161`, `0x162` | continuous, continuous |
 
-Ids grow with the order effects were added, so a new effect would take the next free ids
-(**inferred**; the registry must be checked for what is actually unused).
-
-Bitcrusher state: normalised floats at +0x28 (X) and +0x2C (Y); getParam multiplies by a
-constant and truncates to an integer, setParam does the inverse.
+Continuous ids take integers around 0..1000 and read back within 1. A **4-step selector**
+accepts 0..3 and clamps anything higher to 3 (confirmed in the emulator). Bitcrusher state is
+normalised floats at +0x28 (X) and +0x2C (Y); getParam multiplies by a constant and truncates.
+Ids appear to follow registration order, so a new effect should not hard-code an id from another
+version (**inferred**; the registry must be checked for what is actually unused).
 
 ### Version stability (1.6.1 vs 1.6.8)
 All 24 class-specific methods compared (process, setParam, getParam, reset for six effects)
-have **identical instruction counts** in both versions. In 15 of 24 the instruction sequence is
-also identical; the other 9 differ only in how my comparison treats address-dependent operands
-(not individually verified). Conclusion: the effect interface and DSP did not change between
-versions, only their addresses (up to a few hundred bytes for some classes, `0xC00` for others).
+have **identical instruction counts** in both versions, and the effect DSP did not change
+materially. What did change: addresses, and **the parameter ids of Flanger and Bitcrusher**
+(table above). Of the nine methods whose instructions differed, those are the ones that
+embed the ids. Treat addresses *and* ids as per-version data.
+
+## Verified in an emulator (stock code, original images)
+`tools/research/bento_verify_fx.py` loads an original `bento1.bin` into Unicorn (Cortex-M7),
+runs the firmware's own pool initialiser, factory, release, class-id getters, setParam/getParam
+and set-type routine, and checks the claims above. Results: **67/67 on 1.6.8, 66/66 on 1.6.1.**
+
+Verified (by running the code, not just reading it):
+- The pool singleton is created at `0x2401B248` (same address in both versions).
+- Each class returns instance A and then instance B at the documented pool offsets; in-use flags
+  are set; a third claim fails; unknown class ids (`0x23`, `0x2B`, `0x00`) are rejected.
+- Every instance's `+0x3C` returns a pointer to a 32-bit class id.
+- Release clears the flag and the next claim reuses that instance.
+- setParam/getParam round-trip on the ids listed, including the two 4-step selectors.
+- The set-type routine maps LiveA values 0..2 and LiveB values 0..5 to the documented classes,
+  rejects LiveA 3 and LiveB 6, copies the owner's base fields (+0x0C, +0x12) into the new
+  effect, and parks the previous effect at owner+0x18 with a 0x100 counter at +0x1C.
+- **The owner is itself an object of the same base class** (it needs a method table; the swap
+  routine calls its base-class getters).
+- Class ids `0x28` and `0x29` yield the same Echo instance with identical initial state: Echo,
+  Echo HPF and Echo 2 are one object type, distinguished some other way (not yet found).
+
+## `process` and the per-effect event queue (verified in an emulator)
+`tools/research/bento_verify_process.py` builds a minimal audio context and runs the stock
+Bitcrusher `process` on known audio. **16/16 on 1.6.8 and 16/16 on 1.6.1, with identical audio
+output in both versions** (so the DSP itself is unchanged).
+
+**Audio context (`ctx`) layout used by effects**
+- Buses are 20-byte records at `ctx + 0x5AC + id*20` (master = id `0xF`) and scratch buses at
+  `ctx + 0x764 + n*20`: `+0` capacity, `+4` frames (0 = capacity), `+8` left pointer,
+  `+0xC` right pointer, `+0x10` silent flag, `+0x11` stereo flag. A bus is identified by
+  the effect's base field `+0x12`.
+- `process(this, ctx)` returns 1. While the effect is neither enabled, held, nor fading it
+  returns immediately and leaves the audio untouched. When active it works **in place** on the
+  master bus's float buffers for exactly the bus's frame count (samples after that are untouched).
+  A mono bus processes the left buffer only.
+
+**How the XY pad reaches an effect: events, drained at the start of every `process`.**
+- Each effect has a queue keyed by its base field `+0x0C`. Lookup: `ctx+0x508` holds an entry
+  count, entries are `{key, index}` pairs of 8 bytes starting at `ctx+8`; queue `n` is at
+  `ctx[1] + n*0x604` (`ctx[1]` is the arena base). A key with no entry returns an always-empty
+  queue at `arena + 0x3BC7C`.
+- A queue is 24-byte event records, the count at queue `+0x600`. Record: `+0` type (byte),
+  `+0xC` id (u16), `+0x10` value (s32). The engine clears the count; the effect does not.
+- Event **`0x3E`** carries a control: ids `0xEF` (value 1 = enable, otherwise disable) and `0xF0`
+  (non-zero = enable) go to the base enable method (vtable `+0x48`); any other id goes to the
+  effect's `setParam` (the Bitcrusher handles it inline for its own two ids).
+- Event **`0x48`** resets the effect (vtable `+0x54`) and clears its sample-hold state.
+- The drain loop is **per class**, not shared: each effect's `process` begins with its own
+  copy, built from three shared helpers (queue lookup, event fetch, event record init).
+  A new effect must include the same loop.
+
+**Bitcrusher behaviour measured through the stock code**
+- X (the first id, bit depth): clean up to about 500, audibly crushing from about 750, five
+  distinct output levels at 1000.
+- Y (the second id, rate reduction): 0 is clean, and even 250 holds samples heavily.
+- Both at 0 = untouched audio. The effect is a straight in-place insert on the master bus.
+
+## Still not verified
+- Anything on the UI core (the XY page labels and how new parameters get names).
+- Project save/load of a new choice.
+- Echo / Echo HPF / Echo 2 differences, and the other effects' `process` details.
+- Everything on real hardware.
+
