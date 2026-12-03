@@ -19,5 +19,4 @@ and provenance. None of that grants rights to redistribute 1010music's code.
 
 Before pushing, also check what the history itself exposes: commit author addresses are public. Use the GitHub
 noreply address (`git config user.email ID+USERNAME@users.noreply.github.com`, and "Keep my email addresses
-private" in GitHub settings). Source may contain only short patch guards (a few bytes) and hashes of stock
-code, never function bodies; `tools/playground_palette.py` shows the pattern.
+private" in GitHub settings).

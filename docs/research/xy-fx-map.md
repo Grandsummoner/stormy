@@ -66,6 +66,33 @@ Filter (0x27) is offered in both slots.
 - Playground already patches this view (vtable slot and bar update), so UI hooks there have a
   precedent.
 
+### How the UI core registers the two XY choices (read-only analysis, 1.6.8; nothing patched or run on a device)
+- **Registration function:** a very large UI-construction function starting at `0x08165848`
+  (`push.w {r4-r11,lr}`). It registers LiveA at `0x081673FA..0x0816740A` and LiveB at `0x0816740E..0x0816741C`,
+  after the `fx3type` choice (id `0x103`) and before the Hold toggles (`0xF1`, `0xF2`).
+- **Helper `0x0816576C` (choice parameter):** builds a `0x24`-byte descriptor on the stack and passes it to
+  `0x08165740`. Layout: `+0` id (u16), `+2` kind (`7` = choice list), `+4` label pointer, `+8` list pointer,
+  `+0xC` item count, `+0x18` save-key pointer. `0x08165740` copies it into a table of 32-byte records indexed by id
+  (table base read from the pointer at `0x08165768` = RAM `0x30032DE4`) and **silently ignores ids >= `0x1F2`**.
+  It does no range check on the count or the list.
+- **LiveA (id `0xFC`):** list pointer from the pool word at `0x08167670` (`0x081A1FC8`), count is the immediate in
+  `movs r3,#3` at `0x081673FE`, key `fxliveatype`, label "LiveA FX".
+- **LiveB (id `0xFD`):** list pointer from the pool word at `0x0816767C` (`0x081A1FB0`), key `fxlivebtype`, label
+  "LiveB FX". The count is **not** an immediate here: `str r7,[sp]` at `0x08167412` stores `r7`, which was set by
+  `movs r7,#6` at `0x08166CD2` and is read again later (`0x0816742A`, `0x0816743E`), so editing that immediate
+  would change other registrations too.
+- **The lists are packed back to back** as arrays of string pointers: LiveB (6 entries, `0x081A1FB0`), LiveA
+  (3 entries, `0x081A1FC8`), then the `fx3type` list (`Flanger+Dist`, `Chorus`, `Phaser`, `0x081A1FD4`) and the
+  others. A list cannot grow in place without overwriting its neighbour, so a longer list has to be copied to free
+  flash in bank 2 together with the new name strings.
+- **Consequence for a design (not implemented, not tested):** LiveA needs a pool-word change plus a one-byte
+  count change. LiveB needs the pool-word change and a way to give a different count: the four bytes at
+  `0x08167412..0x08167415` (`str r7,[sp]` and `ldr r3,[pc,#0x264]`) could become a `b.w` to a small routine in
+  free bank-2 flash that stores the new count, loads the new list pointer and branches back to `0x08167416`.
+- **Still open:** who else reads the chosen type values (the XY page drawing, Playground's XY views, anything
+  that clamps a stored index on project load), and the M7's own count checks (see "What adding a new effect would
+  need"). A UI-only change would let the user pick an index the M7 rejects.
+
 ## Project save keys (1.6.8)
 The strings `fxliveatype` and `fxlivebtype` exist twice each, once per bank: M7 copies at `0x080A928C` and
 `0x080A92A4` (next to the labels "LiveA FX", "LiveB FX", "Hold A", "Hold B"), M4 copies at `0x0819037C` and
@@ -108,7 +135,8 @@ None of these is in `tools/port/hook_features.json` or `hooks_168.py` yet.
    the END keeps old projects valid (**inferred**, needs an emulator check).
 
 ## Not yet known
-- How Echo / Echo HPF / Echo 2 differ; the UI-core side.
+- How Echo / Echo HPF / Echo 2 differ.
+- Everything else on the UI core that reads the chosen XY types (see the end of "How the UI core registers the two XY choices").
 - How much room is left for new code/RAM after Playground's own use (stock capacity is in "Room for new code"; RAM is not assessed).
 - Whether Playground's 1.6.1 -> 1.6.8 hook finder can carry these new hook sites (they must be
   added to its hook inventory).

@@ -140,5 +140,3 @@ generated firmware never goes online.
   reproduce it are in `tools/research/` and need your own original `bento1.bin`.
 - Scripts in `tools/port/` read the original images from `BENTO_STOCK_OLD` (1.6.1) and `BENTO_STOCK_NEW`
   (1.6.8); there are no default paths.
-- `tools/playground_palette.py --revert` needs the original image too (`--stock ORIGINAL.bin`), because the
-  stock bytes of the two pad-LED functions are checked by hash and are not stored in the source.
