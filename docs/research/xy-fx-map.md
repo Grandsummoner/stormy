@@ -122,6 +122,33 @@ Filter (0x27) is offered in both slots.
   type, Playground's XY views). A project saved with a new index and opened in stock firmware hands stock an
   index it never produces; what stock does with it is unknown.
 
+### Who can read a descriptor's count, and who uses the XY ids (read-only analysis, 1.6.8, 4 Dec 2026)
+- **The UI table is reached only through one RAM variable.** `0x30032DE4` is a *pointer variable* (not the table):
+  the registration function allocates `0x3E40` bytes with the allocator at `0x08104DB4`, stores the pointer there
+  (`0x0816585A`) and zeroes the block. Exactly **12 words in the whole image** equal that variable's address: the
+  helper (`0x08165768`), the registration function (`0x08165B24`) and 10 in the accessor module
+  (`0x081683F4..0x081685E4`). Nine record-address computations in that module each load a field; **none returns a
+  pointer to the record**. Statically, no code outside the module can read a record's count field, so the ten count
+  call sites listed above are *all* the readers (open item U7 is closed, with the usual limit that a runtime copy of
+  the pointer cannot be seen statically, and every load of it is in this module).
+- **Candidate users of the XY ids `0xFC`/`0xFD` (open item U1, narrowed):** 52 immediates were found across both
+  banks; those in bank-1 data above `0x080AE95C` and bank-2 data above `0x081A1B30` are data tables decoded as code
+  and are excluded (not individually checked). The rest:
+
+| Core | Address | What was observed | Reader of the stored value? |
+|---|---|---|---|
+| M4 | `0x08149852..0x0814987E` | XY view update reads the values of ids `0xFC`, `0xFD`, `0xF1`, `0xF2` through `0x08134A70` into view fields `+0x38/+0x3C/+0x40/+0x44` | **Yes**; what the view does with them is not read |
+| M4 | `0x08142A1C..0x08142A32` | tiny function returning the ids `0xFA, 0xFB, 0xFE, 0xFD, 0xFC, 0xF2` (index to id) | No (maps only) |
+| M4 | `0x081358B8` | handler special-casing ids `0xF1` and `0xFC`, otherwise scanning a 20-entry table (stride `0x70`, `0x30031AC8`) for the id | Not determined |
+| M4 | `0x08105340` | builds a record and passes `0xFC` to `0x08105E0C`, then loads a queue pointer (`0x30001120`) | Not determined (looks like an event) |
+| M4 | `0x0813F2D0..0x0813F2F2`, `0x08143028`, `0x0814316E`, `0x08160B64`, `0x081050C8` | ids passed to helpers `0x0812EB68`, `0x08142D70`; a `cmp r0,#0xfc` range check | Not determined |
+| M4 | `0x08167406`, `0x08167418`, `0x08177C5E` | registration and the selector widget range (already mapped) | Count only |
+| M7 | `0x0805B080`, `0x0806E74A` | id dispatchers special-casing `0xFC`; the handler at `0x0806E760` reads/writes a **byte at object offset `+0x2C68`** and compares it with `2`; that byte has 19 other accesses in `0x0806BA86..0x0806EEAA` | Not determined: it may be a state flag rather than the choice value |
+| M7 | `0x0806BBEA`, `0x0806BC1C`, `0x0809E420`, `0x0809E428` | registration and set-type (already mapped) | Set-type only |
+
+  So U1 is not closed: the XY view update and the M7 `+0x2C68` byte must be read before any index above the stock
+  maximum is trusted.
+
 ## Project save keys (1.6.8)
 The strings `fxliveatype` and `fxlivebtype` exist twice each, once per bank: M7 copies at `0x080A928C` and
 `0x080A92A4` (next to the labels "LiveA FX", "LiveB FX", "Hold A", "Hold B"), M4 copies at `0x0819037C` and

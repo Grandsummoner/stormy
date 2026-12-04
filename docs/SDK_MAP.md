@@ -94,6 +94,8 @@ versions).
   constant by dozens), so each needs its 4-byte store replaced (a `b.w` to a cave).
 - **Both M7 range checks are `cmp` + branch** (`cmp r2,#2`, `cmp r2,#5`); the class tables are indexed by byte.
   Out-of-range values are **ignored silently**, so a UI-only change cannot crash the M7.
+- **The UI table cannot be read around the accessors** (one pointer variable, 12 references, no accessor returns a
+  record pointer), so the ten count call sites are all the count readers.
 - **The UI value text is bounds-checked** against the record's count (placeholder when out of range) and the
   selector widget has no fixed cap.
 - **Ids are per-version data.** Flanger and Bitcrusher XY parameter ids changed between 1.6.1 and 1.6.8
@@ -152,11 +154,11 @@ emulator checks; if one breaks, only that site needs re-analysis (the failure me
 ## 8. What is still open (finite list; each has its own check)
 | # | Question | How to close it |
 |---|---|---|
-| U1 | Which code reads the stored XY type values besides the ten count call sites (array indexing by type, Playground's XY views)? | Find the parameter value getter/setter, list every caller that passes `0xFC`/`0xFD`, read `fx_ui.c` and `port/xy_168.py` for the same ids |
+| U1 | Which code reads the stored XY type values? **Narrowed:** candidate sites are listed in `research/xy-fx-map.md`; two must be read: the XY view update (`0x08149852..`) and the M7 handler of the byte at object `+0x2C68` (`0x0806E760`) | Read those two, plus the not-determined M4 helpers, and note for each what it does with a value above the stock maximum |
 | U2 | What does stock do with a stored index it never produces? | Emulator test: set the stored value to 3 (LiveA) / 6 (LiveB) and exercise the UI text, the widget and the M7 |
 | U3 | How much flash is left after Playground's own use, per bank? | `tools/port/free_space.py --build <built folder>` |
 | U4 | Where does RAM for new effect instances come from? | Map free RAM in both cores' address ranges and the pool's neighbours |
 | U5 | What does the step-count helper at `0x0814943E` (1.6.8) do? | Read its callers |
 | U6 | How do Echo, Echo HPF and Echo 2 differ if they are one object type? | Compare their `process` paths in the emulator |
-| U7 | Does any code read a record's count field directly, bypassing the accessors? | Scan bank 2 for loads at record offset `+0xC` from the table base |
+| U7 | ~~Does any code read a record's count field directly, bypassing the accessors?~~ **Closed (static):** no; see the facts above and `research/xy-fx-map.md` | none |
 | U8 | Hardware behaviour | One experiment, from a restorable state, after gates 1 to 4 |
