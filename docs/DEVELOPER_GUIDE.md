@@ -135,6 +135,7 @@ provenance stay with their sources. See [publishing notes](PUBLISHING.md):
 generated firmware never goes online.
 
 ## Research notes
+- [SDK guide](SDK_GUIDE.md): the `stormy` package, commands, mod format, guarantees and limits.
 - [SDK roadmap](SDK_ROADMAP.md): what exists, what is missing for a ready-to-use SDK, milestones and exit criteria.
 - [SDK map of the XY effects](SDK_MAP.md): every site on 1.6.1 and 1.6.8 (machine-readable in `research/xy-sites.json`,
   checked with `tools/research/bento_xy_sites.py check`), recipes, verification gates and the open questions.

@@ -3,6 +3,14 @@
 **Status:** a plan with a gap analysis, written after the XY research ([SDK_MAP.md](SDK_MAP.md)). Nothing in the
 "Missing" columns exists yet. Every "exists" entry was checked in this repo.
 
+## Progress (v0.1.0)
+Done and tested without firmware (22 tests, every safety rule mutation-checked): **A1** `stormy/patch.py`, **A2**
+`stormy/thumb.py` (`b.w`, `bl`, `movs`/`cmp` immediates; literal-load encoders not yet), **B1** `pyproject.toml` and the
+`check` / `build` / `revert` commands, **B3** the CI workflow (written, not yet run on GitHub), the identity example
+and **B4** in part (`docs/SDK_GUIDE.md`, `CHANGELOG.md`). Not started: A3, A4, A5, A6, B2 (real example), C1, C2.
+Run against the real 1.6.1 and 1.6.8 originals: `check` identifies both and the identity build reproduces `bento1.bin`
+byte for byte; mixed or modified files are refused.
+
 ## 1. What exists
 | Area | Where | Notes |
 |---|---|---|

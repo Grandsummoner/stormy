@@ -30,7 +30,7 @@ I’d love for other developers to fork the project, take it in their own direct
 
 Feedback from more experienced programmers would be especially welcome. There’s likely room to improve the code, particularly its performance and efficiency, and I’d love help finding those opportunities.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [developer guide](docs/DEVELOPER_GUIDE.md) for a starting point. The consolidated map of the stock XY performance effects (every patch-relevant site on 1.6.1 and 1.6.8, recipes, gates, and the finite list of open questions) is [docs/SDK_MAP.md](docs/SDK_MAP.md); the evidence behind it is in [docs/research/xy-fx-map.md](docs/research/xy-fx-map.md). The [porting notes and hook finder](https://github.com/hunting-ghosts/bento-community-lab/tree/main/research/porting) show how Playground moved from 1.6.1 to 1.6.8.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [developer guide](docs/DEVELOPER_GUIDE.md) for a starting point. The SDK foundation (`stormy`: guarded, reversible patching of your own `bento1.bin` and `bento2.bin`) is described in [docs/SDK_GUIDE.md](docs/SDK_GUIDE.md); the plan is [docs/SDK_ROADMAP.md](docs/SDK_ROADMAP.md). The consolidated map of the stock XY performance effects (every patch-relevant site on 1.6.1 and 1.6.8, recipes, gates, and the finite list of open questions) is [docs/SDK_MAP.md](docs/SDK_MAP.md); the evidence behind it is in [docs/research/xy-fx-map.md](docs/research/xy-fx-map.md). The [porting notes and hook finder](https://github.com/hunting-ghosts/bento-community-lab/tree/main/research/porting) show how Playground moved from 1.6.1 to 1.6.8.
 
 ## Related projects
 
