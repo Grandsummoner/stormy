@@ -1,1 +1,13 @@
-
+name: tests
+on: [push, pull_request]
+jobs:
+  firmware-free:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install capstone==5.0.9
+      - run: python -m unittest discover -s stormy/tests -t . -v
+      - run: python tools/port/test_hooksig.py
