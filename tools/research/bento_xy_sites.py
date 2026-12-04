@@ -74,7 +74,7 @@ def site(img, addr, size, desc, core, kind, conf):
 
 
 def derive(path):
-    m = Image(path); S = {}; L = {}
+    m = Image(path); S = {}; L = {}; P = {}
 
     # ---- M7: set-type, class-id tables, factory, release (anchored on byte patterns of the code) ----
     fn = BASE + one([x.start() for x in re.finditer(re.escape(bytes([0xfc, 0x29, 0x00, 0xb5])), m.d)], 'set-type signature')
@@ -161,12 +161,34 @@ def derive(path):
     if len(helper) != 1: fail('the two UI registrations do not call one helper')
     S['ui_choice_helper'] = site(m, helper.pop(), 2, 'UI helper that builds a choice-parameter record (id, kind 7, label, list, count, key)', 'M4', 'function', 'confirmed')
 
+    # ---- M4 / UI core: the XY view's own per-choice (X id, Y id) tables, each with its own count word ----
+    import capstone as _cap
+    sk = _cap.Cs(_cap.CS_ARCH_ARM, _cap.CS_MODE_THUMB); sk.skipdata = True
+    b2 = list(sk.disasm(m.at(BANK1_END, BASE + len(m.d) - BANK1_END), BANK1_END))
+    byaddr = {i.address: i for i in b2}
+    def movs_r2(i, v): return i is not None and i.mnemonic == 'movs' and i.op_str == f'r2, #{v}'
+    starts = [i.address for i in b2 if movs_r2(i, '0xfc') and movs_r2(byaddr.get(i.address + 0x0e), '0xfd')
+              and movs_r2(byaddr.get(i.address + 0x1c), '0xf1') and movs_r2(byaddr.get(i.address + 0x2a), '0xf2')]
+    a0 = one(starts, 'XY view update (reads ids 0xFC, 0xFD, 0xF1, 0xF2)')
+    pools = [m.pc_target(i) for i in b2 if a0 + 0x30 <= i.address < a0 + 0x90 and m.pc_target(i) is not None]
+    if len(pools) != 4: fail(f'XY view update: expected 4 literal loads after the id reads, found {len(pools)}')
+    cA, cB, pA, pB = (m.u32(x) for x in pools)
+    nA, nB = m.u32(cA), m.u32(cB)
+    if (nA, nB) != (3, 6) or pA != cA + 4 or pB != cB + 4: fail(f'XY view tables not as expected: counts {nA},{nB}')
+    for nm, pw in zip(('countpool_A', 'countpool_B', 'pairspool_A', 'pairspool_B'), pools):
+        S[f'ui_xy_{nm}'] = site(m, pw, 4, f'XY view update: literal-pool word of the {nm.replace("_", " ")} (count word / (X,Y) id table address)', 'M4', 'pool word', 'confirmed')
+    for nm, cw, n in (('A', cA, nA), ('B', cB, nB)):
+        S[f'ui_xy_count_{nm}'] = site(m, cw, 4, f'XY view: item count word of the Live{nm} (X,Y) id table (also read by the clamp)', 'M4', 'data', 'confirmed')
+        S[f'ui_xy_pairs_{nm}'] = site(m, cw + 4, n * 4, f'XY view: Live{nm} table of (X id, Y id) u16 pairs, one per choice', 'M4', 'data', 'confirmed')
+        P[f'ui_xy_pairs_{nm}'] = dict(addr=cw + 4, count=n,
+                                      pairs=[[struct.unpack_from('<H', m.d, cw + 4 - BASE + 4 * i + 2 * k)[0] for k in (0, 1)] for i in range(n)])
+
     # save keys, one copy per bank
     for nm, text in (('A', b'fxliveatype'), ('B', b'fxlivebtype')):
         for core, lo, hi in (('M7', BASE, BANK1_END), ('M4', BANK1_END, BASE + len(m.d))):
             a = one([x for x in m.strings(text) if lo <= x < hi], f'{text.decode()} in {core}')
             S[f'{core.lower()}_key_{nm}'] = site(m, a, len(text) + 1, f'save key string of Live{nm} type ({core} copy)', core, 'string', 'confirmed')
-    return dict(sites=S, lists=L)
+    return dict(sites=S, lists=L, pairs=P)
 
 
 def load_json():
@@ -190,9 +212,14 @@ def cmd_check(path, ver):
         ok = w and w['addr'] == l['addr'] and w['names'] == l['names']
         bad += not ok
         print(('PASS ' if ok else 'FAIL ') + f"{name} @ {l['addr']:#010x} {l['names']}")
+    for name, l in got['pairs'].items():
+        w = want.get('pairs', {}).get(name, {}).get(ver)
+        ok = w and w['addr'] == l['addr'] and w['count'] == l['count'] and w['pairs'] == l['pairs']
+        bad += not ok
+        print(('PASS ' if ok else 'FAIL ') + f"{name} @ {l['addr']:#010x} {l['count']} pairs")
     missing = set(want['sites']) - set(got['sites'])
     for name in missing: print('FAIL ' + name + ' not derived'); bad += 1
-    print(f'{len(got["sites"]) + len(got["lists"]) - bad} passed, {bad} failed')
+    print(f'{len(got["sites"]) + len(got["lists"]) + len(got["pairs"]) - bad} passed, {bad} failed')
     return 1 if bad else 0
 
 
@@ -205,12 +232,15 @@ def cmd_markdown():
     rows += ['', '| List | ' + ' | '.join(vers) + ' | Entries |', '|---|' + '---|' * len(vers) + '---|']
     for name, l in j['lists'].items():
         rows.append(f"| `{name}` | " + ' | '.join(f"`{l[v]['addr']:#010x}`" for v in vers) + ' | ' + ', '.join(l[vers[-1]]['names']) + ' |')
+    rows += ['', '| (X id, Y id) table | ' + ' | '.join(vers) + ' | Pairs in ' + vers[-1] + ' |', '|---|' + '---|' * len(vers) + '---|']
+    for name, l in j.get('pairs', {}).items():
+        rows.append(f"| `{name}` | " + ' | '.join(f"`{l[v]['addr']:#010x}`" for v in vers) + ' | ' + ', '.join(f"{x:#x}/{y:#x}" for x, y in l[vers[-1]]['pairs']) + ' |')
     print('\n'.join(rows))
 
 
 def cmd_build_json(p161, p168):
     d = {v: derive(p) for v, p in (('1.6.1', p161), ('1.6.8', p168))}
-    vers = ['1.6.1', '1.6.8']; out = dict(schema=1, versions=vers, sites={}, lists={})
+    vers = ['1.6.1', '1.6.8']; out = dict(schema=1, versions=vers, sites={}, lists={}, pairs={})
     out['note'] = ('Addresses are flash addresses in bento1.bin loaded at 0x08040000. sha256 is of the bytes at the site; the bytes '
                    'themselves are never stored. Regenerate with tools/research/bento_xy_sites.py build-json.')
     for name in d['1.6.8']['sites']:
@@ -220,8 +250,10 @@ def cmd_build_json(p161, p168):
                                                     sha256=d[v]['sites'][name]['sha256']) for v in vers})
     for name in d['1.6.8']['lists']:
         out['lists'][name] = {v: d[v]['lists'][name] for v in vers}
+    for name in d['1.6.8']['pairs']:
+        out['pairs'][name] = {v: d[v]['pairs'][name] for v in vers}
     json.dump(out, open(JSON_PATH, 'w'), indent=1, sort_keys=False); open(JSON_PATH, 'a').write('\n')
-    print('wrote', os.path.normpath(JSON_PATH), len(out['sites']), 'sites,', len(out['lists']), 'lists')
+    print('wrote', os.path.normpath(JSON_PATH), len(out['sites']), 'sites,', len(out['lists']), 'lists,', len(out['pairs']), 'pair tables')
 
 
 if __name__ == '__main__':

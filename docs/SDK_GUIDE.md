@@ -13,7 +13,7 @@ pip install capstone==5.0.9            # only for the tests and the XY site chec
 python -m stormy check --bento1 bento1.bin --bento2 bento2.bin
 python -m stormy build --bento1 bento1.bin --bento2 bento2.bin --mod examples/identity/mod.py --out out-identity
 ```
-`check` names the version (1.6.1 or 1.6.8) and, from a checkout, runs the 27 XY site checks. The identity mod has no
+`check` names the version (1.6.1 or 1.6.8) and, from a checkout, runs the 37 XY site checks. The identity mod has no
 patches: its `bento1.bin` must equal your original (the two sha256 lines in `BUILD.txt` match).
 `python -m stormy revert --patched P --original O --log patchlog.json --out restored.bin` undoes a build.
 (`pip install .` also gives a `stormy` command, but the XY site check only runs from a checkout.)

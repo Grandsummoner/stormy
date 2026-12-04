@@ -366,6 +366,158 @@
     }
    }
   },
+  "ui_xy_countpool_A": {
+   "desc": "XY view update: literal-pool word of the countpool A (count word / (X,Y) id table address)",
+   "core": "M4",
+   "kind": "pool word",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 135560536,
+     "size": 4,
+     "sha256": "bb31d317bfbfdaca126f6ad69b1b722a9a021e385eb546cd99549e3e27034b8c"
+    },
+    "1.6.8": {
+     "addr": 135567592,
+     "size": 4,
+     "sha256": "c111332dc12d1c8f4222a2c3e976d2e589223bef2a18840b111a32b37aa30e1c"
+    }
+   }
+  },
+  "ui_xy_countpool_B": {
+   "desc": "XY view update: literal-pool word of the countpool B (count word / (X,Y) id table address)",
+   "core": "M4",
+   "kind": "pool word",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 135560540,
+     "size": 4,
+     "sha256": "00c4f52311c2537e3f1071a24d49a08f7b3b8433173334ecf60addefcfc4973d"
+    },
+    "1.6.8": {
+     "addr": 135567596,
+     "size": 4,
+     "sha256": "8ac61db250f695b48975853cf3da2d5fa6de31bfd6e9f4e24679524dd18493a7"
+    }
+   }
+  },
+  "ui_xy_pairspool_A": {
+   "desc": "XY view update: literal-pool word of the pairspool A (count word / (X,Y) id table address)",
+   "core": "M4",
+   "kind": "pool word",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 135560544,
+     "size": 4,
+     "sha256": "0029ac35c9f3e4a2e4353b52062a6cd8c1aa6c50c2902d6f23215cb6e0581b36"
+    },
+    "1.6.8": {
+     "addr": 135567600,
+     "size": 4,
+     "sha256": "090ef0c4b82fd1628209d59f3caad3d0b5f7e6fef1d6a126e1c64c01bbfde92d"
+    }
+   }
+  },
+  "ui_xy_pairspool_B": {
+   "desc": "XY view update: literal-pool word of the pairspool B (count word / (X,Y) id table address)",
+   "core": "M4",
+   "kind": "pool word",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 135560548,
+     "size": 4,
+     "sha256": "2bd5554f4c31ceb8bcd9bb02b6a65475ad5a695bb8fe3d10e66a4b37f7c80e7e"
+    },
+    "1.6.8": {
+     "addr": 135567604,
+     "size": 4,
+     "sha256": "66947d23040d767958723719b85a5b5155c9da0814232b4689d4e3ba29772720"
+    }
+   }
+  },
+  "ui_xy_count_A": {
+   "desc": "XY view: item count word of the LiveA (X,Y) id table (also read by the clamp)",
+   "core": "M4",
+   "kind": "data",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 135997928,
+     "size": 4,
+     "sha256": "9d9f290527a6be626a8f5985b26e19b237b44872b03631811df4416fc1713178"
+    },
+    "1.6.8": {
+     "addr": 136009928,
+     "size": 4,
+     "sha256": "9d9f290527a6be626a8f5985b26e19b237b44872b03631811df4416fc1713178"
+    }
+   }
+  },
+  "ui_xy_pairs_A": {
+   "desc": "XY view: LiveA table of (X id, Y id) u16 pairs, one per choice",
+   "core": "M4",
+   "kind": "data",
+   "confidence": "confirmed",
+   "size": 12,
+   "versions": {
+    "1.6.1": {
+     "addr": 135997932,
+     "size": 12,
+     "sha256": "7118263696033ae93a4c6d350db75755c0fd8444e7622b4a1a95c851931e3576"
+    },
+    "1.6.8": {
+     "addr": 136009932,
+     "size": 12,
+     "sha256": "7118263696033ae93a4c6d350db75755c0fd8444e7622b4a1a95c851931e3576"
+    }
+   }
+  },
+  "ui_xy_count_B": {
+   "desc": "XY view: item count word of the LiveB (X,Y) id table (also read by the clamp)",
+   "core": "M4",
+   "kind": "data",
+   "confidence": "confirmed",
+   "size": 4,
+   "versions": {
+    "1.6.1": {
+     "addr": 135997900,
+     "size": 4,
+     "sha256": "7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8"
+    },
+    "1.6.8": {
+     "addr": 136009900,
+     "size": 4,
+     "sha256": "7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8"
+    }
+   }
+  },
+  "ui_xy_pairs_B": {
+   "desc": "XY view: LiveB table of (X id, Y id) u16 pairs, one per choice",
+   "core": "M4",
+   "kind": "data",
+   "confidence": "confirmed",
+   "size": 24,
+   "versions": {
+    "1.6.1": {
+     "addr": 135997904,
+     "size": 24,
+     "sha256": "e5d78a50361b2ee931882a27f1c0b3456e9a822e3bec77b35289658d267906f4"
+    },
+    "1.6.8": {
+     "addr": 136009904,
+     "size": 24,
+     "sha256": "71852e0af1182965f66bf65440d36f28efcd8a6ed5b2a27fded6e83e8c00c405"
+    }
+   }
+  },
   "m7_key_A": {
    "desc": "save key string of LiveA type (M7 copy)",
    "core": "M7",
@@ -525,6 +677,108 @@
      "Echo HPF",
      "Flanger",
      "Echo 2"
+    ]
+   }
+  }
+ },
+ "pairs": {
+  "ui_xy_pairs_A": {
+   "1.6.1": {
+    "addr": 135997932,
+    "count": 3,
+    "pairs": [
+     [
+      245,
+      244
+     ],
+     [
+      246,
+      247
+     ],
+     [
+      207,
+      51
+     ]
+    ]
+   },
+   "1.6.8": {
+    "addr": 136009932,
+    "count": 3,
+    "pairs": [
+     [
+      245,
+      244
+     ],
+     [
+      246,
+      247
+     ],
+     [
+      207,
+      51
+     ]
+    ]
+   }
+  },
+  "ui_xy_pairs_B": {
+   "1.6.1": {
+    "addr": 135997904,
+    "count": 6,
+    "pairs": [
+     [
+      355,
+      356
+     ],
+     [
+      207,
+      51
+     ],
+     [
+      248,
+      249
+     ],
+     [
+      248,
+      250
+     ],
+     [
+      353,
+      354
+     ],
+     [
+      251,
+      249
+     ]
+    ]
+   },
+   "1.6.8": {
+    "addr": 136009904,
+    "count": 6,
+    "pairs": [
+     [
+      353,
+      354
+     ],
+     [
+      207,
+      51
+     ],
+     [
+      248,
+      249
+     ],
+     [
+      248,
+      250
+     ],
+     [
+      351,
+      352
+     ],
+     [
+      251,
+      249
+     ]
     ]
    }
   }

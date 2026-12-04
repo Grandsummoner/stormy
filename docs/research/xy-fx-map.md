@@ -137,17 +137,27 @@ Filter (0x27) is offered in both slots.
 
 | Core | Address | What was observed | Reader of the stored value? |
 |---|---|---|---|
-| M4 | `0x08149852..0x0814987E` | XY view update reads the values of ids `0xFC`, `0xFD`, `0xF1`, `0xF2` through `0x08134A70` into view fields `+0x38/+0x3C/+0x40/+0x44` | **Yes**; what the view does with them is not read |
+| M4 | `0x08149838..0x081498E2` | XY view update reads the values of ids `0xFC`, `0xFD`, `0xF1`, `0xF2` through `0x08134A70` into view fields `+0x38/+0x3C/+0x40/+0x44`, **resets LiveA/LiveB to 0 when below 0 or at/above the count words** (see below), builds the page with `0x0814979C` and `0x081724F4` and binds each choice's id pair through `0x08149478` | **Yes**; read; see below |
 | M4 | `0x08142A1C..0x08142A32` | tiny function returning the ids `0xFA, 0xFB, 0xFE, 0xFD, 0xFC, 0xF2` (index to id) | No (maps only) |
 | M4 | `0x081358B8` | handler special-casing ids `0xF1` and `0xFC`, otherwise scanning a 20-entry table (stride `0x70`, `0x30031AC8`) for the id | Not determined |
 | M4 | `0x08105340` | builds a record and passes `0xFC` to `0x08105E0C`, then loads a queue pointer (`0x30001120`) | Not determined (looks like an event) |
 | M4 | `0x0813F2D0..0x0813F2F2`, `0x08143028`, `0x0814316E`, `0x08160B64`, `0x081050C8` | ids passed to helpers `0x0812EB68`, `0x08142D70`; a `cmp r0,#0xfc` range check | Not determined |
 | M4 | `0x08167406`, `0x08167418`, `0x08177C5E` | registration and the selector widget range (already mapped) | Count only |
-| M7 | `0x0805B080`, `0x0806E74A` | id dispatchers special-casing `0xFC`; the handler at `0x0806E760` reads/writes a **byte at object offset `+0x2C68`** and compares it with `2`; that byte has 19 other accesses in `0x0806BA86..0x0806EEAA` | Not determined: it may be a state flag rather than the choice value |
+| M7 | `0x0805B080`, `0x0806E74A` | id dispatchers special-casing `0xFA`, `0xFC`, `0xF8`; the `0xFC` handler at `0x0806E760` reads/writes a **byte at object offset `+0x2C68`** (values 0 and 2) next to 64-bit position/timing fields | **Probably not** (inferred): timing/state in a different id space; confirm in the emulator |
 | M7 | `0x0806BBEA`, `0x0806BC1C`, `0x0809E420`, `0x0809E428` | registration and set-type (already mapped) | Set-type only |
 
   So U1 is not closed: the XY view update and the M7 `+0x2C68` byte must be read before any index above the stock
   maximum is trusted.
+
+### The XY view's own tables (1.6.8; found 4 Dec 2026, anchored in `bento_xy_sites.py`)
+The view update (`0x08149838`) loads four literal-pool words (`0x081498E8..0x081498F4`) pointing at two tables in
+bank-2 flash: for LiveB a count word `6` at `0x081B58AC` followed by six **(X id, Y id)** pairs of u16 at `0x081B58B0`
+(Bitcrusher `0x161/0x162`, Filter `0xCF/0x33`, Echo `0xF8/0xF9`, Echo HPF `0xF8/0xFA`, Flanger `0x15F/0x160`, Echo 2
+`0xFB/0xF9`); for LiveA a count word `3` at `0x081B58C8` followed by three pairs at `0x081B58CC` (Repeater `0xF5/0xF4`,
+Gater `0xF6/0xF7`, Filter `0xCF/0x33`). LiveB's table ends exactly at LiveA's count word, so neither grows in place.
+For each slot the update compares the stored value with the count word and writes 0 into the view field if it is
+negative or not below it; `0x08149478` then copies the pair at `table + 4 * value` into the page's widgets. The
+addresses differ in 1.6.1 (`0x081B29D0`, `0x081B29EC`); the finder derives them per version.
 
 ## Project save keys (1.6.8)
 The strings `fxliveatype` and `fxlivebtype` exist twice each, once per bank: M7 copies at `0x080A928C` and

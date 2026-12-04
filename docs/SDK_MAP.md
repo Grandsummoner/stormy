@@ -46,7 +46,7 @@ Off limits: `0x08000000..0x0803FFFF` (bootloader) and `0x080E0000..0x080FFFFF` (
 wrote there boot-looped). Core-to-bank assignment is **inferred** from the vector tables and the existing notes.
 
 ## 3. Site table (generated: `bento_xy_sites.py markdown`)
-Every row passes `check` on both images (27 of 27 on each).
+Every row passes `check` on both images (37 of 37 on each).
 
 | Site | Core | Kind | 1.6.1 | 1.6.8 | Size | What |
 |---|---|---|---|---|---|---|
@@ -69,6 +69,14 @@ Every row passes `check` on both images (27 of 27 on each).
 | `ui_listpool_A` | M4 | pool word | `0x081657d8` | `0x08167670` | 4 | UI LiveA registration: literal-pool word holding the name-list pointer |
 | `ui_listpool_B` | M4 | pool word | `0x081657e4` | `0x0816767c` | 4 | UI LiveB registration: literal-pool word holding the name-list pointer |
 | `ui_choice_helper` | M4 | function | `0x081638cc` | `0x0816576c` | 2 | UI helper that builds a choice-parameter record (id, kind 7, label, list, count, key) |
+| `ui_xy_countpool_A` | M4 | pool word | `0x08147d58` | `0x081498e8` | 4 | XY view update: literal-pool word of the countpool A (count word / (X,Y) id table address) |
+| `ui_xy_countpool_B` | M4 | pool word | `0x08147d5c` | `0x081498ec` | 4 | XY view update: literal-pool word of the countpool B (count word / (X,Y) id table address) |
+| `ui_xy_pairspool_A` | M4 | pool word | `0x08147d60` | `0x081498f0` | 4 | XY view update: literal-pool word of the pairspool A (count word / (X,Y) id table address) |
+| `ui_xy_pairspool_B` | M4 | pool word | `0x08147d64` | `0x081498f4` | 4 | XY view update: literal-pool word of the pairspool B (count word / (X,Y) id table address) |
+| `ui_xy_count_A` | M4 | data | `0x081b29e8` | `0x081b58c8` | 4 | XY view: item count word of the LiveA (X,Y) id table (also read by the clamp) |
+| `ui_xy_pairs_A` | M4 | data | `0x081b29ec` | `0x081b58cc` | 12 | XY view: LiveA table of (X id, Y id) u16 pairs, one per choice |
+| `ui_xy_count_B` | M4 | data | `0x081b29cc` | `0x081b58ac` | 4 | XY view: item count word of the LiveB (X,Y) id table (also read by the clamp) |
+| `ui_xy_pairs_B` | M4 | data | `0x081b29d0` | `0x081b58b0` | 24 | XY view: LiveB table of (X id, Y id) u16 pairs, one per choice |
 | `m7_key_A` | M7 | string | `0x080a8ad4` | `0x080a928c` | 12 | save key string of LiveA type (M7 copy) |
 | `m4_key_A` | M4 | string | `0x0818de80` | `0x0819037c` | 12 | save key string of LiveA type (M4 copy) |
 | `m7_key_B` | M7 | string | `0x080a8aec` | `0x080a92a4` | 12 | save key string of LiveB type (M7 copy) |
@@ -81,6 +89,11 @@ Every row passes `check` on both images (27 of 27 on each).
 | `ui_list_A` | `0x0819f100` | `0x081a1fc8` | Repeater, Gater, Filter |
 | `ui_list_B` | `0x0819f0e8` | `0x081a1fb0` | Bitcrusher, Filter, Echo, Echo HPF, Flanger, Echo 2 |
 
+| (X id, Y id) table | 1.6.1 | 1.6.8 | Pairs in 1.6.8 |
+|---|---|---|---|
+| `ui_xy_pairs_A` | `0x081b29ec` | `0x081b58cc` | 0xf5/0xf4, 0xf6/0xf7, 0xcf/0x33 |
+| `ui_xy_pairs_B` | `0x081b29d0` | `0x081b58b0` | 0x161/0x162, 0xcf/0x33, 0xf8/0xf9, 0xf8/0xfa, 0x15f/0x160, 0xfb/0xf9 |
+
 Other facts per record: layout (UI and M7) is `+0` id (u16), `+2` kind (`7` = choice list), `+4` label pointer,
 `+8` list pointer, `+0xC` item count, `+0x18` save-key pointer; the UI keeps 32-byte records indexed by id and
 silently ignores ids `>= 0x1F2`. In the M7 object LiveA's record is at `+0xF80` and LiveB's at `+0xFA0` (both
@@ -89,6 +102,10 @@ versions).
 ## 4. Facts that shape every change
 - **Name lists are packed back to back** (LiveB 6 entries, LiveA 3, then other lists), on both cores. A list cannot
   grow in place; a longer one must be copied to free flash together with its name strings.
+- **A third copy exists: the XY view's own per-choice tables** of (X id, Y id) pairs, each with a count word that sits
+  directly after the previous table (LiveB's table ends where LiveA's count begins). The view update reads both counts
+  and **resets any stored value below 0 or at/above the count to 0** every time it runs. A new choice needs its own
+  pair here (the ids of the two parameters the XY pad controls), so these must be relocated with the count words.
 - **Counts are not always editable in place.** UI LiveA: yes (`movs r3,#3`, one byte). UI LiveB and both M7 records:
   no. The source register is shared with other records (the M7 LiveA count with the `fx3type` record, the LiveB
   constant by dozens), so each needs its 4-byte store replaced (a `b.w` to a cave).
@@ -120,7 +137,9 @@ versions).
    shared constant and **must be preserved** by the cave.
 4. M7 set-type: raise `m7_cmp_A/B` (the immediate) and give the class tables (`m7_classtab_pool_A/B`) a longer
    table in free flash whose new entries are class ids the factory already accepts.
-5. Check the stored-value readers (section 8, U1) before trusting any index above the stock maximum.
+5. XY view: copy both (X id, Y id) tables and count words to free bank-2 flash with the new pairs, and point the four
+   literal-pool words `ui_xy_countpool_A/B` and `ui_xy_pairspool_A/B` at them (data patches, no instruction change).
+6. Check the stored-value readers (section 8, U1) before trusting any index above the stock maximum.
 
 **R2. Add a new effect class.** Everything in R1 plus: a factory hook for ids above `0x2A`, a release hook that
 does not touch pool flags for objects outside the pool, RAM for the instances (the pool is a fixed `0x5E0` bytes,
@@ -132,7 +151,7 @@ parameters, chosen per version from the unused records.
 emulator checks; if one breaks, only that site needs re-analysis (the failure message names it).
 
 ## 6. Verification gates (all must pass before any image is trusted)
-1. `bento_xy_sites.py check` on the original image: 27 of 27.
+1. `bento_xy_sites.py check` on the original image: 37 of 37.
 2. `bento_verify_fx.py` (66 of 66 on 1.6.1, 67 of 67 on 1.6.8) and `bento_verify_process.py` (16 of 16 on both): the
    stock code behaves as documented in the emulator. Re-run today on both images.
 3. New emulator tests to write for any change: the new count is accepted and one above it is ignored; the new class
@@ -154,8 +173,8 @@ emulator checks; if one breaks, only that site needs re-analysis (the failure me
 ## 8. What is still open (finite list; each has its own check)
 | # | Question | How to close it |
 |---|---|---|
-| U1 | Which code reads the stored XY type values? **Narrowed:** candidate sites are listed in `research/xy-fx-map.md`; two must be read: the XY view update (`0x08149852..`) and the M7 handler of the byte at object `+0x2C68` (`0x0806E760`) | Read those two, plus the not-determined M4 helpers, and note for each what it does with a value above the stock maximum |
-| U2 | What does stock do with a stored index it never produces? | Emulator test: set the stored value to 3 (LiveA) / 6 (LiveB) and exercise the UI text, the widget and the M7 |
+| U1 | Which code reads the stored XY type values? **Mostly answered:** the XY view update is read (it clamps to the count tables and builds the page from the id pairs; see above); the M7 byte at object `+0x2C68` looks like timing/state in a different id space (inferred, not proven); the M4 helpers `0x0812EB68`, `0x08142D70`, `0x08105E0C`, `0x08134A70` callers are not determined | Read the remaining helpers and confirm the `+0x2C68` reading in the emulator |
+| U2 | What does stock do with a stored index it never produces? **Static answer:** the XY view resets it to 0, the value text is bounds-checked, the M7 ignores it, and no crash path was found | Confirm in the emulator: set the stored value to 3 (LiveA) / 6 (LiveB) and exercise the page and the M7 |
 | U3 | How much flash is left after Playground's own use, per bank? | `tools/port/free_space.py --build <built folder>` |
 | U4 | Where does RAM for new effect instances come from? | Map free RAM in both cores' address ranges and the pool's neighbours |
 | U5 | What does the step-count helper at `0x0814943E` (1.6.8) do? | Read its callers |
