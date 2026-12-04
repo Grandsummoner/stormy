@@ -17,8 +17,7 @@ Changes, all reversible with --revert:
   dim = 100/255 of bright). Other indices keep the stock default. Tune after a
   hardware photo.
 
-usage: python playground_palette.py IN.bin OUT.bin [--native-tracks] [--revert --stock ORIGINAL.bin]
-(--revert restores the two pad-LED functions from your own copy of the original firmware image.)
+usage: python playground_palette.py IN.bin OUT.bin [--native-tracks] [--revert]
 """
 import struct,sys,hashlib
 
@@ -85,23 +84,15 @@ def balanced(c):
     return c if drive<=PAD_LEVEL*1.07 else tuple(round(x*PAD_LEVEL/drive) for x in c)
 PAD_BRIGHT=[PAD_OVERRIDE.get(i) or balanced(led(c)) for i,c in enumerate(PLAYGROUND_TRACKS)]
 PAD_DIM=[tuple(round(x*100/255) for x in c) for c in PAD_BRIGHT]
-PADS=[  # (address, length of the stock function prefix, SHA-256 of that prefix, Playground bytes)
-    # The stock bytes are not stored here (they are 1010music's code). Applying checks the prefix by hash;
-    # --revert restores the bytes from the original image given with --stock.
-    (0x08140EF0,64,'22ee433b8a2a67064f537e4e4e286fb1f33f806e3d5217b34c5b783cf6202d87',None),
-    (0x08140F50,64,'e45c8f9b186d15e53b17dd80b551ead538fe1a582aedee9c5724e502a73ef7fa',None)]
-def pads(stock_img=None):
+PADS=[  # (address, stock bytes (prefix of the function), Playground bytes)
+    (0x08140EF0,bytes.fromhex('08b507281cd8dfe800f0041e070a0c0e111442f6ff5008bd4ff47f00fbe70c48f9e70c48f7e74ff6cc70f4e74ff0ff10f1e70948e4f716fd40b14ff0ff10eae7'),None),
+    (0x08140F50,bytes.fromhex('08b507281cd8dfe800f0041d070a0c0e111441f27d4008bd4ff44810fbe70c48f9e70c48f7e746f24640f4e74ff06410f1e70948e4f7e6fc38b14ff06410eae7'),None)]
+def pads():
     out=[]
     # defaults for indices > 7 as in stock: bright 0xFFFFFF, dim 0x64FFFF (literal 08140FAC)
-    for (a,n,digest,_),tab,dflt in zip(PADS,(PAD_BRIGHT,PAD_DIM),(0xffffff,0x64ffff)):
+    for (a,stock,_),tab,dflt in zip(PADS,(PAD_BRIGHT,PAD_DIM),(0xffffff,0x64ffff)):
         new=pad_fn(a,[_rgb(c) for c in tab],dflt)
-        assert len(new)<=n
-        stock=None
-        if stock_img is not None:
-            o=a-BASE; whole=bytes(stock_img[o:o+n])
-            if hashlib.sha256(whole).hexdigest()!=digest: raise SystemExit(f'--stock image does not match the expected stock bytes at {a:08X}')
-            stock=whole[:len(new)]
-        out.append((a,n,digest,stock,new))
+        assert len(new)<=len(stock);out.append((a,stock[:len(new)],new))
     return out
 BG=PLAYGROUND[1]
 def mov_w(rd,imm8):  # T2 MOV.W rd,#imm8
@@ -118,7 +109,7 @@ def find_clut(img,words):
     if i<0 or img.find(pat,i+1)>=0: return None
     return i
 
-def apply(img,revert=False,tracks=True,stock_img=None):
+def apply(img,revert=False,tracks=True):
     img=bytearray(img)
     table={**PLAYGROUND,**(TRACKS if tracks else {})}
     measure=[table.get(k,w) for k,w in enumerate(STOCK_CLUT)]
@@ -126,29 +117,17 @@ def apply(img,revert=False,tracks=True,stock_img=None):
     off=find_clut(img,src)
     if off is None: raise SystemExit('CLUT not found exactly once (already patched, or a different image)')
     img[off:off+60]=struct.pack('<15I',*dst)
-    for a,stock,new in BCCR:
+    for a,stock,new in BCCR+(pads() if tracks else []):
         o=a-BASE; want,put=(new,stock) if revert else (stock,new)
         n=len(want)
         if bytes(img[o:o+n])!=want: raise SystemExit(f'guard failed at {a:08X}: {bytes(img[o:o+n]).hex()}')
         img[o:o+n]=put
-    if tracks:
-        if revert and stock_img is None: raise SystemExit('--revert needs the original image: --stock ORIGINAL_bento1.bin')
-        for a,n,digest,stock,new in pads(stock_img if revert else None):
-            o=a-BASE
-            if revert:
-                if bytes(img[o:o+len(new)])!=new: raise SystemExit(f'guard failed at {a:08X}: {bytes(img[o:o+len(new)]).hex()}')
-                img[o:o+len(new)]=stock
-            else:
-                if hashlib.sha256(bytes(img[o:o+n])).hexdigest()!=digest: raise SystemExit(f'guard failed at {a:08X}: not the expected stock bytes')
-                img[o:o+len(new)]=new
     return bytes(img),BASE+off
 
 if __name__=='__main__':
     inp,out=sys.argv[1],sys.argv[2]; rev='--revert' in sys.argv
     data=open(inp,'rb').read()
-    stock=None
-    if '--stock' in sys.argv: stock=open(sys.argv[sys.argv.index('--stock')+1],'rb').read()
-    res,at=apply(data,rev,'--native-tracks' not in sys.argv,stock)
+    res,at=apply(data,rev,'--native-tracks' not in sys.argv)
     assert len(res)==len(data) and len(res)%4==0
     open(out,'wb').write(res)
     print(('reverted' if rev else 'Playground palette'),'CLUT at',hex(at),'sha256',hashlib.sha256(res).hexdigest())
